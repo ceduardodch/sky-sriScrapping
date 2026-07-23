@@ -20,6 +20,7 @@ class Settings(BaseSettings):
     # Base maestra de clientes (misma instancia PG, base distinta)
     base_maestra_url: Optional[str] = None
     maestra_api_key: Optional[str] = None
+    maestra_api_keys: List[str] = Field(default_factory=list)
 
     # URL interna que usa el worker para pushear XMLs a la API
     internal_api_url: str = "http://127.0.0.1:8000"
