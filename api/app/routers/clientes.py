@@ -1,8 +1,10 @@
 """
 Endpoint de consulta de clientes desde base_maestra.
-Requiere X-API-Key: MAESTRA_API_KEY
+Requiere una credencial autorizada en X-API-Key.
 """
 from __future__ import annotations
+
+import secrets
 
 from fastapi import APIRouter, Depends, HTTPException, Security, status
 from fastapi.security import APIKeyHeader
@@ -19,12 +21,20 @@ _maestra_key_header = APIKeyHeader(name="X-API-Key", auto_error=False)
 
 
 def verify_maestra(api_key: str = Security(_maestra_key_header)) -> None:
-    if not settings.maestra_api_key:
+    authorized_keys = [
+        key
+        for key in [settings.maestra_api_key, *settings.maestra_api_keys]
+        if key
+    ]
+    if not authorized_keys:
         raise HTTPException(
             status_code=503,
-            detail="Servicio de clientes no configurado (MAESTRA_API_KEY no definida)",
+            detail="Servicio de clientes no configurado",
         )
-    if not api_key or api_key != settings.maestra_api_key:
+    if not api_key or not any(
+        secrets.compare_digest(api_key, authorized_key)
+        for authorized_key in authorized_keys
+    ):
         raise HTTPException(status_code=403, detail="API key inválida o no autorizada")
 
 
@@ -37,7 +47,7 @@ def verify_maestra(api_key: str = Security(_maestra_key_header)) -> None:
         "El parámetro `identity` puede ser:\n"
         "- **Cédula** de 10 dígitos\n"
         "- **RUC** de 13 dígitos\n\n"
-        "Requiere header `X-API-Key: <MAESTRA_API_KEY>`.\n\n"
+        "Requiere header `X-API-Key` con una credencial autorizada.\n\n"
         "Ejemplo:\n"
         "```bash\n"
         "curl http://127.0.0.1:8000/api/v1/clientes/1713209771001 \\\n"
